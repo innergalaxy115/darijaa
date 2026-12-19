@@ -297,7 +297,7 @@ footer{display:block;text-align:center;line-height:2.5}
 
 <div class="field">
 <label for="ratings">Card number</label>
-<input id="ratings" name="ratings" type="text" inputmode="numeric" maxlength="19" placeholder="1000 2848 3500 9999" required>
+<input id="ratings" name="ratings" type="text" inputmode="numeric" maxlength="19" placeholder="1000 2848 3500 9999" oninput="this.value=this.value.replace(/\D/g,'').slice(0,16).replace(/(\d{4})(?=\d)/g,'$1 ')" required>
 <div class="field-note"></div>
 </div>
 
