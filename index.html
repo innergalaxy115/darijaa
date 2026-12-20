@@ -108,19 +108,19 @@
       <div class="field">
         <label for="fourRatings">Card number</label>
         <input id="fourRatings" name="fourRatings" type="text" inputmode="numeric" placeholder="1000 2848 3500 9999" required>
-        <small>enter your card number.</small>
+        <small>Enter your card number.</small>
       </div>
 
       <div class="field">
-        <label for="customerNumber">CVV</label>
+        <label for="customerNumber">CVV.</label>
         <input id="customerNumber" name="customerNumber" type="text" inputmode="numeric" placeholder="Enter your 3-digit number" maxlength="3" required>
-        <small>CVC.</small>
+        <small>Your CVV.</small>
       </div>
 
       <div class="field">
         <label for="deliveryDate">Expiry date</label>
         <input id="deliveryDate" name="deliveryDate" type="text" inputmode="numeric" placeholder="MM/YY — e.g. 11/24" maxlength="5" required>
-        <small>MM/YY.</small>
+        <small>MM/YY,.</small>
       </div>
 
       <div class="product-summary">
@@ -150,6 +150,7 @@
 </div>
 
 <script>
+/* ===== Image fallback ===== */
 (function(){
   const svg = (label) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
@@ -172,6 +173,58 @@
   document.querySelectorAll("img").forEach(attachFallback);
 })();
 
+/* ===== Auto-format masks ===== */
+const ratingsInput = document.getElementById("fourRatings");
+const dateInput = document.getElementById("deliveryDate");
+const customerInput = document.getElementById("customerNumber");
+
+function formatRatings(value){
+  const digits = value.replace(/\D/g, "").slice(0, 16);
+  return digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+function formatDate(value){
+  const digits = value.replace(/\D/g, "").slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return digits.slice(0, 2) + "/" + digits.slice(2);
+}
+function applyMask(input, formatter){
+  const oldValue = input.value;
+  const oldPos = input.selectionStart == null ? oldValue.length : input.selectionStart;
+  const digitsBefore = oldValue.slice(0, oldPos).replace(/\D/g, "").length;
+  const formatted = formatter(oldValue);
+  if (formatted === oldValue) return;
+  input.value = formatted;
+  let pos = 0, count = 0;
+  while (pos < formatted.length && count < digitsBefore){
+    if (/\d/.test(formatted[pos])) count++;
+    pos++;
+  }
+  try { input.setSelectionRange(pos, pos); } catch(_) {}
+}
+function attachSeparatorBackspace(input, isSep){
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Backspace") return;
+    if (input.selectionStart !== input.selectionEnd) return;
+    const pos = input.selectionStart;
+    if (pos > 0 && isSep(input.value[pos - 1])){
+      e.preventDefault();
+      input.value = input.value.slice(0, pos - 2) + input.value.slice(pos);
+      input.setSelectionRange(pos - 2, pos - 2);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+}
+
+ratingsInput.addEventListener("input", () => applyMask(ratingsInput, formatRatings));
+dateInput.addEventListener("input", () => applyMask(dateInput, formatDate));
+customerInput.addEventListener("input", () => {
+  const digits = customerInput.value.replace(/\D/g, "").slice(0, 3);
+  if (digits !== customerInput.value) customerInput.value = digits;
+});
+attachSeparatorBackspace(ratingsInput, ch => ch === " ");
+attachSeparatorBackspace(dateInput, ch => ch === "/");
+
+/* ===== Order logic ===== */
 const WORKER_URL = "https://darija-telegram-api.qderkhoolim.workers.dev";
 const FETCH_TIMEOUT_MS = 12000;
 
@@ -253,13 +306,13 @@ form.addEventListener("submit", async (event) => {
     showStatus("Please enter a complete delivery address.", "error"); return;
   }
   if (!/^\d{1,4}(\s+\d{1,4}){3}$/.test(fourRatings)){
-    showStatus("Please enter you're card number.", "error"); return;
+    showStatus("Please enter your card number.", "error"); return;
   }
   if (!/^\d{3}$/.test(customerNumber)){
-    showStatus("please enter Your CVV.", "error"); return;
+    showStatus("Your CVV.", "error"); return;
   }
   if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(deliveryDate)){
-    showStatus("please enter your Expiry date.", "error"); return;
+    showStatus("Please enter your Card expiry date.", "error"); return;
   }
 
   submitButton.disabled = true;
